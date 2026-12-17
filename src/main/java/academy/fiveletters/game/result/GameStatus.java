@@ -1,4 +1,4 @@
-package academy.fiveletters.game;
+package academy.fiveletters.game.result;
 
 /** Represents the status of a game. */
 public enum GameStatus {

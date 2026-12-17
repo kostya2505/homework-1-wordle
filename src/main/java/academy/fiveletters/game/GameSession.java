@@ -1,12 +1,19 @@
 package academy.fiveletters.game;
 
+import academy.fiveletters.game.dictionary.Dictionary;
+import academy.fiveletters.game.result.GameStatus;
+import academy.fiveletters.game.result.Hint;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /** Represents a game session with a specific answer, maximum attempts, and history of attempts. */
 public class GameSession {
+
+    /** Максимальное число подсказок за партию. */
+    public static final int MAX_HINTS = 2;
 
     private final Dictionary dictionary;
 
@@ -21,6 +28,9 @@ public class GameSession {
 
     /** The current state of the game. */
     private GameState state = new InProgressState();
+
+    /** Выданные в этой партии подсказки. */
+    private final List<Hint> hints = new ArrayList<>();
 
     /**
      * Constructs a new game session with the given answer and maximum attempts.
@@ -81,6 +91,54 @@ public class GameSession {
      */
     public List<String> attemptsHistory() {
         return Collections.unmodifiableList(attemptsHistory);
+    }
+
+    /**
+     * Выдаёт очередную подсказку: открывает первую ещё не открытую букву ответа.
+     *
+     * <p>Подсказка не тратит попытку. После завершения партии подсказки недоступны, а когда лимит исчерпан,
+     * возвращается пустой {@code Optional}.
+     *
+     * @return новая подсказка или пустой {@code Optional}, если подсказки закончились
+     * @throws IllegalStateException если партия уже завершена
+     */
+    public Optional<Hint> useHint() {
+        if (state.isGameOver()) {
+            throw new IllegalStateException("Игра уже завершена со статусом: " + state.getStatus());
+        }
+        if (hints.size() >= MAX_HINTS) {
+            return Optional.empty();
+        }
+        boolean[] revealed = new boolean[answer.length()];
+        for (Hint hint : hints) {
+            revealed[hint.position()] = true;
+        }
+        for (int position = 0; position < answer.length(); position++) {
+            if (!revealed[position]) {
+                Hint hint = new Hint(position, answer.charAt(position));
+                hints.add(hint);
+                return Optional.of(hint);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Возвращает выданные подсказки.
+     *
+     * @return неизменяемый список подсказок
+     */
+    public List<Hint> hints() {
+        return List.copyOf(hints);
+    }
+
+    /**
+     * Возвращает, сколько подсказок ещё осталось.
+     *
+     * @return остаток подсказок
+     */
+    public int hintsRemaining() {
+        return MAX_HINTS - hints.size();
     }
 
     /**

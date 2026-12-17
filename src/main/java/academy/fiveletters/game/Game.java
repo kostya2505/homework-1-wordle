@@ -1,5 +1,8 @@
 package academy.fiveletters.game;
 
+import academy.fiveletters.game.dictionary.Dictionary;
+import academy.fiveletters.game.result.GuessResult;
+import academy.fiveletters.game.result.LetterStatus;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;

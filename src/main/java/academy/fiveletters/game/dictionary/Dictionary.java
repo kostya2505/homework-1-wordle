@@ -1,4 +1,4 @@
-package academy.fiveletters.game;
+package academy.fiveletters.game.dictionary;
 
 import java.util.List;
 import java.util.Objects;

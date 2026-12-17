@@ -1,4 +1,4 @@
-package academy.fiveletters.game;
+package academy.fiveletters.game.result;
 
 import java.util.List;
 import java.util.Objects;
@@ -15,7 +15,7 @@ public final class GuessResult {
      * @param guess the guessed word
      * @param statuses the list of letter statuses indicating the result of each letter in the guess
      */
-    GuessResult(String guess, List<LetterStatus> statuses) {
+    public GuessResult(String guess, List<LetterStatus> statuses) {
         this.guess = Objects.requireNonNull(guess, "guess");
         this.statuses = List.copyOf(Objects.requireNonNull(statuses, "statuses"));
     }

@@ -1,5 +1,8 @@
 package academy.fiveletters.game;
 
+import academy.fiveletters.game.result.GameStatus;
+import academy.fiveletters.game.result.GuessResult;
+
 public class InProgressState implements GameState {
     @Override
     public GuessResult handleGuess(GameSession session, String guess) {

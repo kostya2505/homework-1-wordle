@@ -1,11 +1,14 @@
 package academy.fiveletters.cli;
 
-import academy.fiveletters.game.Dictionary;
-import academy.fiveletters.game.DictionaryLoader;
 import academy.fiveletters.game.Game;
 import academy.fiveletters.game.GameSession;
-import academy.fiveletters.game.GuessResult;
 import academy.fiveletters.game.InvalidGuessException;
+import academy.fiveletters.game.dictionary.Dictionary;
+import academy.fiveletters.game.dictionary.DictionaryLoader;
+import academy.fiveletters.game.result.GuessResult;
+import academy.fiveletters.game.settings.Category;
+import academy.fiveletters.game.settings.Difficulty;
+import academy.fiveletters.game.settings.GameSettings;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,54 +47,40 @@ public final class CheckCommand {
      * @return the exit code (0 for success, non-zero for failure)
      */
     public int run(String[] args) {
-        String answer = null;
-        List<String> guesses = new ArrayList<>();
-
+        Options options;
         try {
-            int i = 0;
-            while (i < args.length) {
-                String flag = args[i];
-                switch (flag) {
-                    case "--answer" -> {
-                        answer = requireValue(args, ++i, "--answer");
-                        i++;
-                    }
-                    case "--guess" -> {
-                        guesses.add(requireValue(args, ++i, "--guess"));
-                        i++;
-                    }
-                    default -> {
-                        out.println("Неизвестный аргумент: " + flag);
-                        return 1;
-                    }
-                }
-            }
+            options = parse(args);
         } catch (IllegalArgumentException e) {
             out.println(e.getMessage());
             return 1;
         }
 
-        if (answer == null) {
-            out.println("Не указан --answer");
+        if (options.hasAnswer && options.hasSeed) {
+            out.println("Нельзя одновременно указывать --answer и --seed");
             return 1;
         }
-        if (guesses.isEmpty()) {
+        if (!options.hasAnswer && !options.hasSeed) {
+            out.println("Не указан --answer или --seed");
+            return 1;
+        }
+        if (options.guesses.isEmpty()) {
             out.println("Не указаны --guess");
             return 1;
         }
 
         GameSession gameSession;
-
         try {
-            int maxAttempts = Math.max(guesses.size(), Game.DEFAULT_MAX_ATTEMPTS);
-            gameSession = new GameSession(dictionary, answer, maxAttempts);
+            gameSession = createSession(options);
         } catch (IllegalArgumentException e) {
-            out.println("Некорректный ответ: " + e.getMessage());
+            out.println("Некорректные параметры: " + e.getMessage());
             return 1;
         }
 
         ResultFormatter formatter = new ResultFormatter();
-        for (String guess : guesses) {
+        for (String guess : options.guesses) {
+            if (gameSession.state().isGameOver()) {
+                break;
+            }
             try {
                 GuessResult result = Game.applyGuess(gameSession, guess);
                 out.println(formatter.format(result));
@@ -101,6 +90,50 @@ public final class CheckCommand {
             }
         }
         return 0;
+    }
+
+    private GameSession createSession(Options options) {
+        Dictionary activeDictionary = options.difficulty == Difficulty.NORMAL && options.category == Category.GENERAL
+                ? dictionary
+                : GameSettings.loadDictionary(options.difficulty, options.category);
+        int maxAttempts = Math.max(options.guesses.size(), options.difficulty.maxAttempts());
+        return options.hasSeed
+                ? Game.startGame(activeDictionary, maxAttempts, options.seed)
+                : new GameSession(activeDictionary, options.answer, maxAttempts);
+    }
+
+    private Options parse(String[] args) {
+        Options options = new Options();
+        int i = 0;
+        while (i < args.length) {
+            String flag = args[i];
+            switch (flag) {
+                case "--answer" -> {
+                    options.answer = requireValue(args, ++i, "--answer");
+                    options.hasAnswer = true;
+                    i++;
+                }
+                case "--guess" -> {
+                    options.guesses.add(requireValue(args, ++i, "--guess"));
+                    i++;
+                }
+                case "--seed" -> {
+                    options.seed = Long.parseLong(requireValue(args, ++i, "--seed"));
+                    options.hasSeed = true;
+                    i++;
+                }
+                case "--difficulty" -> {
+                    options.difficulty = Difficulty.fromName(requireValue(args, ++i, "--difficulty"));
+                    i++;
+                }
+                case "--category" -> {
+                    options.category = Category.fromName(requireValue(args, ++i, "--category"));
+                    i++;
+                }
+                default -> throw new IllegalArgumentException("Неизвестный аргумент: " + flag);
+            }
+        }
+        return options;
     }
 
     /**
@@ -117,5 +150,16 @@ public final class CheckCommand {
             throw new IllegalArgumentException("Флаг " + s + " требует значения");
         }
         return args[i];
+    }
+
+    /** Разобранные аргументы команды. */
+    private static final class Options {
+        private String answer = "";
+        private boolean hasAnswer;
+        private boolean hasSeed;
+        private long seed;
+        private Difficulty difficulty = Difficulty.NORMAL;
+        private Category category = Category.GENERAL;
+        private final List<String> guesses = new ArrayList<>();
     }
 }

@@ -1,4 +1,4 @@
-package academy.fiveletters.game;
+package academy.fiveletters.game.dictionary;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -8,6 +8,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 /** The {@code DictionaryLoader} class provides methods for loading and parsing a dictionary file. */
@@ -65,7 +66,7 @@ public final class DictionaryLoader {
                 if (trimmedLine.isEmpty() || trimmedLine.startsWith("#")) {
                     continue;
                 }
-                words.add(trimmedLine);
+                words.add(trimmedLine.toLowerCase(Locale.ROOT));
             }
         }
         return new Dictionary(words);

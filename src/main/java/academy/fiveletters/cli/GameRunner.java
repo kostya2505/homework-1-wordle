@@ -2,14 +2,16 @@ package academy.fiveletters.cli;
 
 import academy.fiveletters.game.Game;
 import academy.fiveletters.game.GameSession;
-import academy.fiveletters.game.GameStatus;
-import academy.fiveletters.game.GuessResult;
 import academy.fiveletters.game.InvalidGuessException;
+import academy.fiveletters.game.result.GameStatus;
+import academy.fiveletters.game.result.GuessResult;
+import academy.fiveletters.game.result.Hint;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * The GameRunner class handles the execution of a game session in the console. It interacts with the user to receive
@@ -30,6 +32,8 @@ public final class GameRunner {
     private final PrintStream out;
     private final GameSession gameSession;
     private final ResultFormatter formatter = new ResultFormatter();
+    private final boolean extended;
+    private final boolean colored;
 
     /**
      * Constructs a new GameRunner with the specified input, output, and game session.
@@ -39,13 +43,30 @@ public final class GameRunner {
      * @param gameSession the game session to manage
      */
     public GameRunner(BufferedReader in, PrintStream out, GameSession gameSession) {
+        this(in, out, gameSession, false);
+    }
+
+    /**
+     * Конструктор с расширенными возможностями: подсказки и цветной вывод.
+     *
+     * @param in поток ввода
+     * @param out поток вывода
+     * @param gameSession текущая партия
+     * @param extended включить ли подсказки и цветной вывод
+     */
+    public GameRunner(BufferedReader in, PrintStream out, GameSession gameSession, boolean extended) {
         this.in = Objects.requireNonNull(in);
         this.out = Objects.requireNonNull(out);
         this.gameSession = Objects.requireNonNull(gameSession);
+        this.extended = extended;
+        this.colored = extended && colorSupported();
     }
 
     /** Runs the game session, allowing the user to make guesses and receive feedback until the game is complete. */
     public void run() {
+        if (extended) {
+            out.println("Введите слово или ? для подсказки. Подсказок: " + gameSession.hintsRemaining() + ".");
+        }
         while (!gameSession.state().isGameOver()) {
             out.print("> ");
             out.flush();
@@ -54,11 +75,15 @@ public final class GameRunner {
             if (line == null) {
                 return;
             }
+            if (extended && "?".equals(line.strip())) {
+                printHint();
+                continue;
+            }
 
             try {
                 GuessResult result = Game.applyGuess(gameSession, line);
 
-                out.println(formatter.format(result));
+                out.println(colored ? formatter.formatColored(result) : formatter.format(result));
 
                 GameStatus status = gameSession.status();
                 if (status == GameStatus.WON) {
@@ -74,6 +99,38 @@ public final class GameRunner {
                 out.println(e.getMessage());
             }
         }
+    }
+
+    private void printHint() {
+        Optional<Hint> issued = gameSession.useHint();
+        if (issued.isEmpty()) {
+            out.println("Подсказки закончились.");
+            return;
+        }
+
+        StringBuilder mask = new StringBuilder();
+        for (int position = 0; position < gameSession.answer().length(); position++) {
+            if (position > 0) {
+                mask.append(' ');
+            }
+            char letter = '_';
+            for (Hint hint : gameSession.hints()) {
+                if (hint.position() == position) {
+                    letter = hint.letter();
+                }
+            }
+            mask.append(letter);
+        }
+        out.println("Подсказка: " + mask);
+        out.println("Осталось подсказок: " + gameSession.hintsRemaining());
+    }
+
+    private static boolean colorSupported() {
+        String forceColor = System.getenv("FORCE_COLOR");
+        if (forceColor != null && !"0".equals(forceColor)) {
+            return true;
+        }
+        return System.getenv("NO_COLOR") == null;
     }
 
     /**

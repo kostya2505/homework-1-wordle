@@ -1,4 +1,4 @@
-package academy.fiveletters.game;
+package academy.fiveletters.game.result;
 
 /** The {@code LetterStatus} enum represents the possible statuses a letter can have in a word guess game. */
 public enum LetterStatus {

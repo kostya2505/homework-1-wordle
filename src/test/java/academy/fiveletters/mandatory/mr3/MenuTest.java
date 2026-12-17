@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import academy.fiveletters.cli.CheckCommand;
 import academy.fiveletters.cli.ConsoleApp;
-import academy.fiveletters.game.Dictionary;
 import academy.fiveletters.game.GameSession;
+import academy.fiveletters.game.dictionary.Dictionary;
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;

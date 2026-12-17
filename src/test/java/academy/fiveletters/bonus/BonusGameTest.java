@@ -93,6 +93,21 @@ class BonusGameTest {
     }
 
     @Test
+    @DisplayName("Подсказка пропускает уже угаданные на месте буквы и показывает их")
+    void hintsSkipGuessedPositions() {
+        Dictionary dictionary = new Dictionary(List.of("озеро", "осень"));
+        GameSession session = new GameSession(dictionary, "озеро", 6);
+
+        Game.applyGuess(session, "осень");
+
+        assertThat(session.useHint()).contains(new Hint(1, 'з'));
+        assertThat(session.revealedLetters()).containsExactly(new Hint(0, 'о'), new Hint(1, 'з'), new Hint(2, 'е'));
+        assertThat(session.useHint()).contains(new Hint(3, 'р'));
+        assertThat(session.hintsRemaining()).isZero();
+        assertThat(session.attemptsUsed()).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("В завершённой партии подсказки недоступны")
     void hintsAreUnavailableAfterGameOver() {
         GameSession session = new GameSession(DICT, "озеро", 6);

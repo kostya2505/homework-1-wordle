@@ -104,7 +104,7 @@ public final class GameRunner {
     private void printHint() {
         Optional<Hint> issued = gameSession.useHint();
         if (issued.isEmpty()) {
-            out.println("Подсказки закончились.");
+            out.println(gameSession.hintsRemaining() == 0 ? "Подсказки закончились." : "Все буквы уже известны.");
             return;
         }
 
@@ -114,7 +114,7 @@ public final class GameRunner {
                 mask.append(' ');
             }
             char letter = '_';
-            for (Hint hint : gameSession.hints()) {
+            for (Hint hint : gameSession.revealedLetters()) {
                 if (hint.position() == position) {
                     letter = hint.letter();
                 }

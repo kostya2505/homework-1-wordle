@@ -94,7 +94,8 @@ public class GameSession {
     }
 
     /**
-     * Выдаёт очередную подсказку: открывает первую ещё не открытую букву ответа.
+     * Выдаёт очередную подсказку: открывает первую позицию, которая ещё не была угадана на своём месте и не была
+     * открыта предыдущей подсказкой.
      *
      * <p>Подсказка не тратит попытку. После завершения партии подсказки недоступны, а когда лимит исчерпан,
      * возвращается пустой {@code Optional}.
@@ -109,10 +110,7 @@ public class GameSession {
         if (hints.size() >= MAX_HINTS) {
             return Optional.empty();
         }
-        boolean[] revealed = new boolean[answer.length()];
-        for (Hint hint : hints) {
-            revealed[hint.position()] = true;
-        }
+        boolean[] revealed = revealedPositions();
         for (int position = 0; position < answer.length(); position++) {
             if (!revealed[position]) {
                 Hint hint = new Hint(position, answer.charAt(position));
@@ -121,6 +119,37 @@ public class GameSession {
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Возвращает все уже известные буквы ответа: правильно угаданные на своём месте и открытые подсказками.
+     *
+     * @return неизменяемый список известных букв в порядке позиций
+     */
+    public List<Hint> revealedLetters() {
+        boolean[] revealed = revealedPositions();
+        List<Hint> result = new ArrayList<>();
+        for (int position = 0; position < revealed.length; position++) {
+            if (revealed[position]) {
+                result.add(new Hint(position, answer.charAt(position)));
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    private boolean[] revealedPositions() {
+        boolean[] revealed = new boolean[answer.length()];
+        for (Hint hint : hints) {
+            revealed[hint.position()] = true;
+        }
+        for (String attempt : attemptsHistory) {
+            for (int position = 0; position < answer.length(); position++) {
+                if (attempt.charAt(position) == answer.charAt(position)) {
+                    revealed[position] = true;
+                }
+            }
+        }
+        return revealed;
     }
 
     /**

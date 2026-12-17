@@ -46,6 +46,22 @@ class BonusCliTest {
     }
 
     @Test
+    @DisplayName("Подсказка в консоли показывает угаданные буквы и не повторяет их")
+    void hintShowsCorrectlyGuessedLetters() {
+        Dictionary dictionary = new Dictionary(List.of("озеро", "осень"));
+        GameSession session = new GameSession(dictionary, "озеро", 6);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        PrintStream out = new PrintStream(bytes, true, StandardCharsets.UTF_8);
+        GameRunner runner = new GameRunner(new BufferedReader(new StringReader("осень\n?\n")), out, session, true);
+
+        runner.run();
+
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("Подсказка: о з е _ _");
+        assertThat(session.hints()).hasSize(1);
+        assertThat(session.revealedLetters()).hasSize(3);
+    }
+
+    @Test
     @DisplayName("Расширенное меню переключает сложность и категорию и показывает статистику")
     void extendedMenuCyclesSettings() {
         GameSettings settings = new GameSettings();
